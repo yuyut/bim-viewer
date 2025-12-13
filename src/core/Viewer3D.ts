@@ -131,7 +131,7 @@ export default class Viewer3D {
 
   private initScene() {
     this.scene = new THREE.Scene();
-    // this.scene.background = new THREE.Color(0xebf2f7)
+    this.scene.background = new THREE.Color(0x2a2a2a) // Dark background for interview demo
 
     // Find more performance tips at: https://discoverthreejs.com/tips-and-tricks/
     // For performance. call .updateMatrix() manually when needed.
