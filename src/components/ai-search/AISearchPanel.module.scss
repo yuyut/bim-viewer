@@ -1,0 +1,271 @@
+.aiSearchPanel {
+  :global {
+    .el-dialog {
+      width: 400px;
+      max-height: 80vh;
+    }
+  }
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+
+  .stats {
+    font-size: 12px;
+    color: #909399;
+    font-weight: normal;
+  }
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+  max-height: calc(80vh - 100px);
+  overflow: auto;
+}
+
+.searchSection {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  .searchInput {
+    width: 100%;
+  }
+
+  .searchOptions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+}
+
+.indexingSection {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  background: #f5f7fa;
+  border-radius: 4px;
+
+  span {
+    font-size: 12px;
+    color: #606266;
+  }
+}
+
+.resultsSection {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  .resultsHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #e4e7ed;
+
+    .resultsCount {
+      font-size: 14px;
+      font-weight: 600;
+      color: #303133;
+    }
+
+    .resultsActions {
+      display: flex;
+      gap: 4px;
+    }
+  }
+
+  .resultsList {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 400px;
+    overflow-y: auto;
+  }
+}
+
+.resultItem {
+  padding: 12px;
+  border: 1px solid #e4e7ed;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s;
+
+  &:hover {
+    border-color: #409eff;
+    background: #f0f9ff;
+  }
+
+  &.selected {
+    border-color: #409eff;
+    background: #ecf5ff;
+    box-shadow: 0 2px 4px rgba(64, 158, 255, 0.1);
+  }
+
+  .resultHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+
+    .resultName {
+      font-size: 14px;
+      font-weight: 600;
+      color: #303133;
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .resultScore {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 3px;
+      margin-left: 8px;
+    }
+  }
+
+  .resultDetails {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+
+    span {
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 3px;
+      background: #f5f7fa;
+      color: #606266;
+    }
+
+    .resultType {
+      background: #e1f3ff;
+      color: #409eff;
+    }
+
+    .resultIfcType {
+      background: #f0f9ff;
+      color: #67c23a;
+    }
+
+    .resultLevel {
+      background: #fef0f0;
+      color: #f56c6c;
+    }
+  }
+
+  .resultMatches {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+    margin-top: 6px;
+
+    .matchLabel {
+      font-size: 11px;
+      color: #909399;
+    }
+
+    .matchTag {
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 3px;
+      background: #fff5e6;
+      color: #e6a23c;
+    }
+  }
+
+  // Relevance-based styling
+  &.high-relevance .resultScore {
+    background: #f0f9ff;
+    color: #409eff;
+  }
+
+  &.medium-relevance .resultScore {
+    background: #f4f4f5;
+    color: #909399;
+  }
+
+  &.low-relevance .resultScore {
+    background: #fef0f0;
+    color: #f56c6c;
+  }
+}
+
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  color: #909399;
+
+  i {
+    font-size: 48px;
+    margin-bottom: 16px;
+    opacity: 0.5;
+  }
+
+  p {
+    margin: 4px 0;
+    font-size: 14px;
+
+    &.emptyHint {
+      font-size: 12px;
+      color: #c0c4cc;
+    }
+  }
+}
+
+.instructions {
+  padding: 20px;
+  background: #f5f7fa;
+  border-radius: 4px;
+
+  h4 {
+    margin: 0 0 12px 0;
+    font-size: 16px;
+    color: #303133;
+  }
+
+  p {
+    margin: 8px 0;
+    font-size: 13px;
+    color: #606266;
+  }
+
+  ul {
+    margin: 12px 0;
+    padding-left: 20px;
+
+    li {
+      margin: 6px 0;
+      font-size: 13px;
+      color: #606266;
+      font-family: 'Courier New', monospace;
+      background: #fff;
+      padding: 4px 8px;
+      border-radius: 3px;
+      display: inline-block;
+      margin-right: 8px;
+    }
+  }
+
+  .instructionsNote {
+    font-size: 12px;
+    color: #909399;
+    font-style: italic;
+    margin-top: 12px;
+  }
+}

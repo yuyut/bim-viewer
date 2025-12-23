@@ -3,6 +3,7 @@ import { Component, Prop, Vue, Watch } from "vue-property-decorator";
 import { History, PostmateManager } from "../../core/postmate/PostmateManager";
 import { VNode } from "vue/types/umd";
 import styles from "./BottomBar.module.scss";
+import store, { Types } from "@/store";
 import Viewer3D from "../../core/Viewer3D";
 
 export interface BottomBarProps {
@@ -136,6 +137,14 @@ export default class BottomBar extends Vue {
     return `${date.getHours()}:${date.getMinutes()}:${date.getSeconds()}`;
   }
 
+  /**
+   * Toggle AI Search Panel
+   */
+  private toggleAISearch() {
+    const currentState = store.getters[Types.GETTER_SHOW_AI_SEARCH];
+    store.commit(Types.MUTATION_SHOW_AI_SEARCH, !currentState);
+  }
+
   protected render(): VNode {
     return (
       <div class={ styles.bottomBar } ref="bottomBar">
@@ -157,6 +166,8 @@ export default class BottomBar extends Vue {
             <span ref='eye'>Camera position: --</span>
             <i class="el-icon-view" slot="reference" title="Click to get camera info" onClick={this.updateCameraInfo}></i>
           </el-popover>
+          <span class="separator"> | </span>
+          <i class="el-icon-search" title="AI Search - Find BIM elements with natural language" onClick={this.toggleAISearch}></i>
           <span class="separator"> | </span>
           <el-popover placement="top" trigger="click">
             <div class="keys">

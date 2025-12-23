@@ -6,6 +6,7 @@ import { ProjectManager, Project, Model } from "@/core/ProjectManager";
 import { Settings as SettingsType, defaultSettings, settingStoreKeyName } from "@/components/projectSettingsPanel/ProjectSettingsDef";
 import { Types } from "@/store/index";
 import { VNode } from "vue/types/umd";
+import AISearchPanel from "@/components/ai-search/AISearchPanel";
 import BimTree from "@/components/bim-tree/BimTree";
 import BottomBar from "@/components/bottom-bar/BottomBar";
 import CoordinateAxesViewport from "@/core/axes/CoordinateAxesViewport";
@@ -219,6 +220,7 @@ export default class Viewer3DContainer extends Vue {
     return (
       <div ref="viewerContainer" class={styles.viewerContainer}>
         <div ref="statsOutput" class={styles.statsOutput} />
+        <AISearchPanel viewer={ this.viewer } />
         <BimTree viewer={ this.viewer } />
         <PropertyPanel scene={ this.viewer?.scene } objId={ this.selectedObjId } class={styles.propertyPanel} />
         <MaterialManager viewer={ this.viewer } />

@@ -44,7 +44,11 @@ export enum Types {
 
   STATE_OBJECT_UUID_FOR_MATERIAL_MANAGER = "objectUuidForMaterialManager",
   GETTER_OBJECT_UUID_FOR_MATERIAL_MANAGER = "getObjectUuidForMaterialManager",
-  MUTATION_OBJECT_UUID_FOR_MATERIAL_MANAGER = "setObjectUuidForMaterialManager"
+  MUTATION_OBJECT_UUID_FOR_MATERIAL_MANAGER = "setObjectUuidForMaterialManager",
+
+  STATE_SHOW_AI_SEARCH = "showAISearch",
+  GETTER_SHOW_AI_SEARCH = "getShowAISearch",
+  MUTATION_SHOW_AI_SEARCH = "setShowAISearch"
 }
 
 export interface RootState {
@@ -58,7 +62,8 @@ export interface RootState {
   projectSettings: SettingsType|null;
   showProjectSettingsPanel: boolean;
   objectUuidForMaterialManager: string | null; // to store the object uuid for Material manager panel
-  showMaterialManagerPanel: boolean
+  showMaterialManagerPanel: boolean;
+  showAISearch: boolean; // to indicate if AI Search panel is visible
 }
 
 const store: StoreOptions<RootState> = {
@@ -72,7 +77,8 @@ const store: StoreOptions<RootState> = {
     [Types.STATE_SHOW_ANNOTATIONS]: false,
     [Types.STATE_PROJECT_SETTINGS]: null,
     [Types.STATE_SHOW_PROJECT_SETTINGS_PANEL]: false,
-    [Types.STATE_OBJECT_UUID_FOR_MATERIAL_MANAGER]: null
+    [Types.STATE_OBJECT_UUID_FOR_MATERIAL_MANAGER]: null,
+    [Types.STATE_SHOW_AI_SEARCH]: false
   } as RootState,
   mutations: {
     [Types.MUTATION_ACTIVE_PROJECT](state: RootState, val: Project) {
@@ -104,6 +110,9 @@ const store: StoreOptions<RootState> = {
     },
     [Types.MUTATION_OBJECT_UUID_FOR_MATERIAL_MANAGER](state: RootState, val: string | null) {
       state[Types.STATE_OBJECT_UUID_FOR_MATERIAL_MANAGER] = val;
+    },
+    [Types.MUTATION_SHOW_AI_SEARCH](state: RootState, val: boolean) {
+      state[Types.STATE_SHOW_AI_SEARCH] = val;
     }
   },
   actions: {
@@ -140,6 +149,9 @@ const store: StoreOptions<RootState> = {
     },
     [Types.GETTER_OBJECT_UUID_FOR_MATERIAL_MANAGER](state) {
       return state[Types.STATE_OBJECT_UUID_FOR_MATERIAL_MANAGER];
+    },
+    [Types.GETTER_SHOW_AI_SEARCH](state) {
+      return state[Types.STATE_SHOW_AI_SEARCH];
     }
   }
 };
