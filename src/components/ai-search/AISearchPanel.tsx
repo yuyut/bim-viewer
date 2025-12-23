@@ -19,6 +19,7 @@ import * as THREE from "three";
 import BasePanel from "@/components/base-panel/BasePanel";
 import Viewer3D from "../../core/Viewer3D";
 import { BimAIAgent, SearchResult, SearchOptions } from "../../core/ai/BimAIAgent";
+import { EnhancedBimAIAgent, ClaudeConfig, AdvancedSearchResult } from "../../core/ai/EnhancedBimAIAgent";
 import Viewer3DUtils from "../../core/utils/Viewer3DUtils";
 import store, { Types } from "@/store";
 import styles from "./AISearchPanel.module.scss";
@@ -34,19 +35,24 @@ export interface AISearchPanelProps {
 export default class AISearchPanel extends Vue {
   @Prop({ required: true }) viewer!: AISearchPanelProps["viewer"];
 
-  private aiAgent: BimAIAgent | null = null;
+  private aiAgent: EnhancedBimAIAgent | null = null;
   private searchQuery = "";
-  private searchResults: SearchResult[] = [];
+  private searchResults: AdvancedSearchResult[] = [];
   private selectedResultIndex = -1;
   private isSearching = false;
   private isIndexing = false;
   private indexProgress = 0;
   private visible = false;
-  private searchMode: 'smart' | 'basic' = 'smart';
+  private searchMode: 'ai' | 'smart' | 'basic' = 'smart';
   private fuzzyMatch = true;
   private maxResults = 50;
   private minScore = 0.1;
   private statistics: any = null;
+
+  // Claude AI Configuration
+  private claudeApiKey = "";
+  private claudeEnabled = false;
+  private showApiKeyDialog = false;
 
   // Debounce timer for search
   private searchDebounceTimer?: number;
@@ -109,7 +115,22 @@ export default class AISearchPanel extends Vue {
       return;
     }
 
-    this.aiAgent = new BimAIAgent(this.viewer.scene);
+    // Check if Claude API key is stored in localStorage
+    const savedApiKey = localStorage.getItem('claudeApiKey');
+    if (savedApiKey) {
+      this.claudeApiKey = savedApiKey;
+      this.claudeEnabled = true;
+    }
+
+    // Initialize Enhanced AI Agent with Claude config
+    const claudeConfig: ClaudeConfig | undefined = this.claudeEnabled ? {
+      apiKey: this.claudeApiKey,
+      model: 'claude-3-5-sonnet-20241022',
+      temperature: 0.7,
+      maxTokens: 1024
+    } : undefined;
+
+    this.aiAgent = new EnhancedBimAIAgent(this.viewer.scene, claudeConfig);
   }
 
   /**
@@ -134,20 +155,24 @@ export default class AISearchPanel extends Vue {
         }
       });
 
-      // Index elements
-      await this.aiAgent.indexElements(objects);
+      // Index elements with relationships
+      await this.aiAgent.indexElementsWithRelationships(objects);
 
       // Get statistics
-      this.statistics = this.aiAgent.getStatistics();
+      this.statistics = this.aiAgent.getEnhancedStatistics();
       console.log("[AISearchPanel] Indexing complete:", this.statistics);
 
       this.indexProgress = 100;
 
       // Show success message
+      const message = this.statistics.claudeAIEnabled
+        ? `Successfully indexed ${this.statistics.totalElements} elements with ${this.statistics.totalRelationships} relationships. Claude AI enabled!`
+        : `Successfully indexed ${this.statistics.totalElements} elements with ${this.statistics.totalRelationships} relationships`;
+
       this.$message({
-        message: `Successfully indexed ${this.statistics.totalElements} elements`,
+        message,
         type: 'success',
-        duration: 2000
+        duration: 3000
       });
     } catch (error) {
       console.error("[AISearchPanel] Indexing failed:", error);
@@ -179,9 +204,16 @@ export default class AISearchPanel extends Vue {
         highlightResults: false
       };
 
-      const results = this.searchMode === 'smart'
-        ? this.aiAgent.smartSearch(this.searchQuery, options)
-        : this.aiAgent.search(this.searchQuery, options);
+      let results: AdvancedSearchResult[];
+
+      if (this.searchMode === 'ai' && this.claudeEnabled) {
+        // Use Claude AI-powered search
+        results = await this.aiAgent.aiSearch(this.searchQuery, options);
+      } else if (this.searchMode === 'smart') {
+        results = this.aiAgent.smartSearch(this.searchQuery, options) as AdvancedSearchResult[];
+      } else {
+        results = this.aiAgent.search(this.searchQuery, options) as AdvancedSearchResult[];
+      }
 
       this.searchResults = results;
       this.selectedResultIndex = -1;
@@ -189,6 +221,10 @@ export default class AISearchPanel extends Vue {
       console.log(`[AISearchPanel] Found ${results.length} results for "${this.searchQuery}"`);
     } catch (error) {
       console.error("[AISearchPanel] Search failed:", error);
+      this.$message({
+        message: `Search failed: ${error}`,
+        type: 'error'
+      });
     } finally {
       this.isSearching = false;
     }
@@ -290,10 +326,68 @@ export default class AISearchPanel extends Vue {
    * Toggle search mode
    */
   private toggleSearchMode() {
-    this.searchMode = this.searchMode === 'smart' ? 'basic' : 'smart';
+    const modes: Array<'ai' | 'smart' | 'basic'> = this.claudeEnabled
+      ? ['ai', 'smart', 'basic']
+      : ['smart', 'basic'];
+
+    const currentIndex = modes.indexOf(this.searchMode);
+    const nextIndex = (currentIndex + 1) % modes.length;
+    this.searchMode = modes[nextIndex];
+
     if (this.searchQuery) {
       this.performSearch();
     }
+  }
+
+  /**
+   * Save Claude API key
+   */
+  private saveClaudeApiKey() {
+    if (!this.claudeApiKey || this.claudeApiKey.trim().length === 0) {
+      this.$message({
+        message: 'Please enter a valid Claude API key',
+        type: 'warning'
+      });
+      return;
+    }
+
+    // Save to localStorage
+    localStorage.setItem('claudeApiKey', this.claudeApiKey);
+    this.claudeEnabled = true;
+    this.showApiKeyDialog = false;
+
+    // Reinitialize agent with Claude config
+    this.initializeAIAgent();
+    this.performIndexing();
+
+    this.$message({
+      message: 'Claude AI enabled! AI search mode is now available.',
+      type: 'success',
+      duration: 3000
+    });
+  }
+
+  /**
+   * Clear Claude API key
+   */
+  private clearClaudeApiKey() {
+    localStorage.removeItem('claudeApiKey');
+    this.claudeApiKey = "";
+    this.claudeEnabled = false;
+    this.showApiKeyDialog = false;
+
+    // Switch to smart mode if currently in AI mode
+    if (this.searchMode === 'ai') {
+      this.searchMode = 'smart';
+    }
+
+    // Reinitialize agent without Claude
+    this.initializeAIAgent();
+
+    this.$message({
+      message: 'Claude AI disabled',
+      type: 'info'
+    });
   }
 
   /**
@@ -344,9 +438,10 @@ export default class AISearchPanel extends Vue {
   /**
    * Render search result item
    */
-  private renderResultItem(result: SearchResult, index: number) {
+  private renderResultItem(result: AdvancedSearchResult, index: number) {
     const element = result.element;
     const isSelected = index === this.selectedResultIndex;
+    const hasAIInsights = result.aiInsights && Object.keys(result.aiInsights).length > 0;
 
     return (
       <div
@@ -372,6 +467,20 @@ export default class AISearchPanel extends Vue {
             {result.matchedProperties.slice(0, 3).map(prop => (
               <span class={styles.matchTag}>{prop}</span>
             ))}
+          </div>
+        )}
+        {hasAIInsights && (
+          <div class={styles.aiInsights}>
+            {result.aiInsights!.summary && (
+              <div class={styles.aiInsightItem}>
+                <i class="el-icon-info" /> {result.aiInsights!.summary}
+              </div>
+            )}
+            {result.aiInsights!.relevanceExplanation && (
+              <div class={styles.aiInsightItem}>
+                <i class="el-icon-question" /> {result.aiInsights!.relevanceExplanation}
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -408,18 +517,27 @@ export default class AISearchPanel extends Vue {
               class={styles.searchInput}
             />
             <div class={styles.searchOptions}>
-              <el-tooltip content={`Search Mode: ${this.searchMode === 'smart' ? 'Smart (NLP)' : 'Basic'}`}>
+              <el-tooltip content={`Search Mode: ${this.searchMode === 'ai' ? 'AI (Claude)' : this.searchMode === 'smart' ? 'Smart (NLP)' : 'Basic'}`}>
                 <el-button
                   size="mini"
-                  type={this.searchMode === 'smart' ? 'primary' : 'default'}
+                  type={this.searchMode === 'ai' ? 'success' : this.searchMode === 'smart' ? 'primary' : 'default'}
                   onClick={this.toggleSearchMode}
                 >
-                  <i class="el-icon-magic-stick" /> {this.searchMode === 'smart' ? 'Smart' : 'Basic'}
+                  <i class={this.searchMode === 'ai' ? 'el-icon-cpu' : 'el-icon-magic-stick'} />
+                  {this.searchMode === 'ai' ? ' AI' : this.searchMode === 'smart' ? ' Smart' : ' Basic'}
                 </el-button>
               </el-tooltip>
               <el-checkbox v-model={this.fuzzyMatch} size="mini">
                 Fuzzy Match
               </el-checkbox>
+              <el-button
+                size="mini"
+                icon={this.claudeEnabled ? 'el-icon-circle-check' : 'el-icon-setting'}
+                type={this.claudeEnabled ? 'success' : 'default'}
+                onClick={() => this.showApiKeyDialog = true}
+              >
+                {this.claudeEnabled ? 'Claude ✓' : 'Setup Claude'}
+              </el-button>
               <el-button
                 size="mini"
                 icon="el-icon-refresh"
@@ -489,9 +607,23 @@ export default class AISearchPanel extends Vue {
                 <li>"windows in living room"</li>
                 <li>"structural beams"</li>
               </ul>
-              <p class={styles.instructionsNote}>
-                Smart mode uses AI to understand your query context
-              </p>
+              <div class={styles.searchModes}>
+                <p><strong>Search Modes:</strong></p>
+                <ul>
+                  {this.claudeEnabled && <li><strong>AI Mode:</strong> Uses Claude AI for advanced understanding and insights</li>}
+                  <li><strong>Smart Mode:</strong> Semantic parsing with fuzzy matching</li>
+                  <li><strong>Basic Mode:</strong> Simple keyword-based search</li>
+                </ul>
+              </div>
+              {!this.claudeEnabled && (
+                <div class={styles.claudePromo}>
+                  <i class="el-icon-info" />
+                  <p>Enable Claude AI for enhanced search with AI-generated insights!</p>
+                  <el-button size="small" type="primary" onClick={() => this.showApiKeyDialog = true}>
+                    Setup Claude AI
+                  </el-button>
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -499,13 +631,59 @@ export default class AISearchPanel extends Vue {
     };
 
     return (
-      <BasePanel
-        ref="aiSearchPanel"
-        class={styles.aiSearchPanel}
-        v-show={this.visible}
-        onClose={this.close}
-        {...{ scopedSlots }}
-      />
+      <div>
+        <BasePanel
+          ref="aiSearchPanel"
+          class={styles.aiSearchPanel}
+          v-show={this.visible}
+          onClose={this.close}
+          {...{ scopedSlots }}
+        />
+
+        {/* Claude API Key Dialog */}
+        <el-dialog
+          title="Configure Claude AI"
+          visible={this.showApiKeyDialog}
+          width="500px"
+          on={{ 'update:visible': (val: boolean) => { this.showApiKeyDialog = val } }}
+        >
+          <div class={styles.apiKeyDialog}>
+            <p>Enter your Anthropic Claude API key to enable AI-powered search:</p>
+            <el-input
+              v-model={this.claudeApiKey}
+              placeholder="sk-ant-..."
+              type="password"
+              show-password
+              clearable
+            />
+            <p class={styles.apiKeyNote}>
+              Your API key is stored locally in your browser and never sent to our servers.
+              Get your API key from <a href="https://console.anthropic.com/" target="_blank">Anthropic Console</a>
+            </p>
+            {this.claudeEnabled && (
+              <el-alert
+                title="Claude AI is currently enabled"
+                type="success"
+                closable={false}
+                show-icon
+              />
+            )}
+          </div>
+          <span slot="footer">
+            {this.claudeEnabled && (
+              <el-button onClick={this.clearClaudeApiKey}>
+                Disable
+              </el-button>
+            )}
+            <el-button onClick={() => this.showApiKeyDialog = false}>
+              Cancel
+            </el-button>
+            <el-button type="primary" onClick={this.saveClaudeApiKey}>
+              Save & Enable
+            </el-button>
+          </span>
+        </el-dialog>
+      </div>
     );
   }
 }
